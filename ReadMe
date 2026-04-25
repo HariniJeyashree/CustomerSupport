@@ -1,0 +1,131 @@
+Support Ticket Classifier
+An AI-powered support ticket classification system that automatically categorizes and prioritizes customer messages using LLMs.
+
+Problem Statement
+Customer support teams receive high volumes of messages daily. Manually reading and routing each one is slow and inconsistent. This tool uses an LLM to instantly classify each message into a category and priority level, returning structured JSON output ready for any downstream system.
+
+What It Does
+Given a list of customer messages, the system returns:
+json[
+  {
+    "message": "My payment got deducted but service is not activated",
+    "category": "Billing",
+    "priority": "High"
+  },
+  {
+    "message": "App crashes every time I login",
+    "category": "Technical Issue",
+    "priority": "High"
+  },
+  {
+    "message": "How to change my email address?",
+    "category": "Account",
+    "priority": "Medium"
+  }
+]
+Categories: Billing · Technical Issue · Account · General Inquiry
+Priority Levels: High (urgent/blocking) · Medium (moderate) · Low (informational)
+
+Project Structure
+├── app.py          # OpenAI integration (mock mode active, live mode ready)
+├── main.py         # Groq API integration with USE_MOCK toggle
+├── .env            # API keys (not committed to git)
+├── .env.example    # Template for environment variables
+├── requirements.txt
+└── README.md
+
+Setup & Installation
+1. Clone the repository
+bashgit clone https://github.com/HariniJeyashree/support-ticket-classifier
+cd support-ticket-classifier
+2. Install dependencies
+bashpip install -r requirements.txt
+3. Configure environment variables
+Copy the example env file and add your keys:
+bashcp .env.example .env
+Edit .env:
+envOPENAI_API_KEY=sk-proj-your-key-here
+GROQ_API_KEY=gsk_your-key-here
+
+Running the App
+Option A — app.py (OpenAI)
+Mock mode (no API key needed, runs immediately):
+bashpython app.py
+Live mode (requires OpenAI API key):
+In app.py, uncomment the client initialization at the top:
+pythonclient = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+Then inside classify_message(), comment out the mock block and uncomment the live OpenAI block. Then run:
+bashpython app.py
+Option B — main.py (Groq)
+bashpython main.py
+To switch between mock and live, change the flag at the top of main.py:
+pythonUSE_MOCK = False   # True = mock mode, False = live Groq API
+
+How It Works
+Customer message
+      ↓
+classify_message()
+      ↓
+  ┌─────────────────────────────────────┐
+  │  System prompt: "You are a support  │
+  │  classifier. Return ONLY JSON."     │
+  │                                     │
+  │  User prompt: "Message: {message}"  │
+  └─────────────────────────────────────┘
+      ↓
+  LLM responds with raw JSON string
+      ↓
+  Pydantic validates category + priority
+      ↓
+  Returns { message, category, priority }
+Async processing — all messages are classified concurrently using asyncio.gather(), so 10 messages take roughly the same time as 1.
+Pydantic validation — the TicketClassification model enforces that only valid categories and priority levels are accepted. Any unexpected LLM output raises a ValidationError immediately.
+
+Sample Output
+--- System Ready (Type 'quit' to exit) ---
+
+Customer Message: my payment failed and account is locked
+
+{
+  "message": "my payment failed and account is locked",
+  "category": "Billing",
+  "priority": "High"
+}
+
+Customer Message: how do I reset my password?
+
+{
+  "message": "how do I reset my password?",
+  "category": "Account",
+  "priority": "Medium"
+}
+
+Technical Approach
+ComponentChoiceWhyLLM (primary)gpt-4o-mini / Groq llama-3.3-70bFast, cost-effective for classificationValidationPydantic BaseModel + Literal typesEnforces strict output schemaAsyncasyncio.gather()Concurrent batch processingAPI formatresponse_format: json_objectPrevents LLM from adding extra textEnv managementpython-dotenvKeeps API keys out of source code
+
+OpenAI vs Groq
+The OpenAI integration is fully implemented in app.py using gpt-4o-mini. Groq was used for end-to-end live testing because:
+
+Groq provides a free tier with generous rate limits
+Groq runs on custom LPU (Language Processing Unit) chips built specifically for LLM inference — response latency is significantly lower than OpenAI
+The Groq API is fully OpenAI-compatible — same SDK, same .create() call, same response_format. Switching is two lines of code
+
+To switch main.py from Groq to OpenAI, change:
+pythonclient = OpenAI(
+    api_key=os.getenv("OPENAI_API_KEY"),
+    base_url="https://api.openai.com/v1"   # remove the Groq base_url
+)
+and set model="gpt-4o-mini".
+
+Requirements
+openai
+groq
+pydantic
+python-dotenv
+Install all at once:
+bashpip install openai pydantic python-dotenv
+
+Author
+Harini Jeyashree A
+3rd Year B.Tech IT · Dr. Sivanthi Aditanar College
+linkedin.com/in/harinijeyashree · github.com/HariniJeyashree

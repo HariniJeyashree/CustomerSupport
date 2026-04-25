@@ -1,0 +1,8 @@
+New-Item .gitignore -ItemType File
+Add-Content .gitignore ".env"
+Add-Content .gitignore "__pycache__/"
+Add-Content .gitignore "*.pyc"
+Add-Content .gitignore "venv/"
+Add-Content .gitignore ".venv/"
+Add-Content .gitignore ".DS_Store"
+Add-Content .gitignore "*.log"
